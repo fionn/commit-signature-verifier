@@ -2,4 +2,3 @@ bin/
 coverage.out
 *.pem
 .env
-allowed_signers
