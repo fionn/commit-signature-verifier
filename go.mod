@@ -7,13 +7,12 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/httplog/v3 v3.5.0
 	github.com/google/go-github/v88 v88.0.0
-	github.com/hiddeco/sshsig v0.2.0
-	golang.org/x/crypto v0.59.0
+	github.com/hiddeco/sshsig v0.5.1
+	golang.org/x/crypto v0.60.0
 )
 
 require (
 	github.com/golang-jwt/jwt/v4 v4.5.2 // indirect
 	github.com/google/go-querystring v1.2.0 // indirect
-	github.com/stretchr/testify v1.11.1 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 )
