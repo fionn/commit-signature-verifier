@@ -7,6 +7,25 @@ permissions:
 
 jobs:
 
+  verify-signature:
+
+    # Verify the signature locally against the current version of the allowed
+    # signers. This is a smoke test only, since the contents of allowed signers
+    # and the contents of this workflow are malleable.
+
+    name: Verify Signature
+    runs-on: ubuntu-26.04
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify commit signature
+        uses: fionn/git-strict-verify-commit@v0.0.1
+
   lint:
 
     name: Lint
