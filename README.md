@@ -20,7 +20,11 @@ The application requires the following permissions:
 
 ## Usage
 
-### Configuration
+### Repository Configuration
+
+Add a `.allowed_signers` file to the root of the repository on the default branch.
+
+### Service Configuration
 
 We expect the following environment variables to be set:
 
@@ -29,9 +33,6 @@ We expect the following environment variables to be set:
   * `INSTALLATION_ID`, the GitHub app installation ID,
   * `PRIVATE_KEY`, the GitHub app private key,
   * `WEBHOOK_SECRET`, the secret used to validate webhook payloads,
-* for verifying signatures, one of:
-  * `SSH_ALLOWED_SIGNERS_PATH`, the path to the SSH allowed signers file, or
-  * `SSH_ALLOWED_SIGNERS_BASE64`, the base64-encoded contents of an allowed signers file
 * and for the server:
   * `ADDRESS`, the address to listen on (optional and defaults to `localhost:8080`).
 
@@ -53,7 +54,7 @@ Or,
 
 ```shell
 make image
-podman run -e=INSTALLATION_ID -e=APP_ID -e=PRIVATE_KEY -e=WEBHOOK_SECRET -e=SSH_ALLOWED_SIGNERS_PATH --mount=type=bind,src=$(pwd)/$SSH_ALLOWED_SIGNERS_PATH,dst=/$SSH_ALLOWED_SIGNERS_PATH,ro=true -it -p 8080:8080 commit-signature-verifier
+podman run -e=INSTALLATION_ID -e=APP_ID -e=PRIVATE_KEY -e=WEBHOOK_SECRET -it -p 8080:8080 commit-signature-verifier
 ```
 to run in a container.
 
@@ -84,6 +85,5 @@ fly secrets set APP_ID=$APP_ID
 fly secrets set INSTALLATION_ID=$INSTALLATION_ID
 fly secrets set PRIVATE_KEY=$PRIVATE_KEY
 fly secrets set WEBHOOK_SECRET=$WEBHOOK_SECRET
-fly secrets set SSH_ALLOWED_SIGNERS_BASE64=$SSH_ALLOWED_SIGNERS_BASE64
 make deploy
 ```

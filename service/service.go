@@ -29,16 +29,37 @@ type GitHub struct {
 	webhookSecret configuration.Secret
 }
 
-// Service provides the GitHub client, signature configuration and methods to
-// handle commit payloads.
+// Service provides the GitHub client and methods to handle commit payloads.
 type Service struct {
-	github         GitHub
-	AllowedSigners []xssh.AllowedSigner
+	github GitHub
+}
+
+// getAllowedSigners downloads the .allowed_signers file from the root of the
+// given repository at the given ref, parses it and returns a list of allowed
+// signers.
+func (s Service) getAllowedSigners(ctx context.Context, owner string,
+	repo string, ref string) ([]xssh.AllowedSigner, error) {
+	slog.DebugContext(ctx, "Fetching allowed signers",
+		slog.String("repository", owner+"/"+repo), slog.String("ref", ref))
+	contents, _, err := s.github.Repositories.DownloadContents(ctx, owner, repo, ".allowed_signers",
+		&github.RepositoryContentGetOptions{Ref: ref})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch allowed signers from repository: %w", err)
+	}
+	defer func() {
+		err := contents.Close()
+		if err != nil {
+			slog.ErrorContext(ctx, "Failed to close allowed signers download",
+				slog.String("err", err.Error()))
+		}
+	}()
+	return xssh.ReadAllowedSigners(contents)
 }
 
 // VerifyCommit takes a github.Commit and list of allowed signers and verifies
 // the commit signature against that list.
-func (s Service) VerifyCommit(commit *github.Commit) (ok bool, description string) {
+func (s Service) VerifyCommit(commit *github.Commit,
+	allowedSigners []xssh.AllowedSigner) (ok bool, description string) {
 	if !*commit.Verification.Verified {
 		description = fmt.Sprintf("Commit %s is %s.", (*commit.SHA)[:7], *commit.Verification.Reason)
 		slog.Info("Commit unverified on GitHub",
@@ -60,7 +81,7 @@ func (s Service) VerifyCommit(commit *github.Commit) (ok bool, description strin
 	// which is done at time of push.
 	timestamp := *commit.Committer.Date.GetTime()
 
-	if err := xssh.Verify(message, signature, signerIdentity, s.AllowedSigners, "git", timestamp); err != nil {
+	if err := xssh.Verify(message, signature, signerIdentity, allowedSigners, "git", timestamp); err != nil {
 		description = fmt.Sprintf("Commit %s has bad signature: %s.", (*commit.SHA)[:7], err.Error())
 		slog.Info("Commit has bad signature",
 			slog.String("commit", *commit.SHA),
@@ -106,6 +127,10 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 
 	context := new("commit-signature")
 
+	// TODO: fetch concurrently. We get the commit and the relevant allowed
+	// signers file sequentially, which is ineffficient. We expect both to
+	// succeed, so can do these steps concurrently.
+
 	repositoryCommit, _, err := s.github.Repositories.GetCommit(
 		ctx,
 		*event.Repo.Owner.Name,
@@ -132,8 +157,41 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 		panic("*commit.SHA != *event.After")
 	}
 
+	// We get the repository's allowed signers based on the default branch
+	// (code-owners-style). This behaviour isn't ideal if the commit is being
+	// pushed to the default branch, since it means we are checking against a
+	// potentially attacker controlled copy of the list. To mitigate this, we
+	// check against the allowed signers as defined by the previous commit of
+	// the default branch, as it was before the push. But note that if an
+	// attacker can push to the defauly branch regardless of status checks, it
+	// is not possible for us to prevent this by marking the commit as having a
+	// bad signature -- the best we can to is log it and attach a failed status
+	// check.
+	ref := "refs/heads/" + *event.Repo.DefaultBranch
+	if *event.Ref == ref {
+		slog.DebugContext(ctx, "Push is to default branch",
+			slog.String("ref", ref), slog.String("commit", *commit.SHA))
+		ref = *event.Before
+	}
+
+	allowedSigners, err := s.getAllowedSigners(
+		ctx,
+		*event.Repo.Owner.Name,
+		*event.Repo.Name,
+		ref)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to fetch .allowed_signers",
+			slog.String("repository", *event.Repo.FullName), slog.String("ref", ref),
+			slog.String("error", err.Error()))
+		return &github.RepoStatus{
+			State:       new("error"),
+			Description: new("Failed to get allowed signers"),
+			Context:     context,
+		}
+	}
+
 	state := new("failure")
-	ok, description := s.VerifyCommit(commit)
+	ok, description := s.VerifyCommit(commit, allowedSigners)
 	if ok {
 		state = new("success")
 	}
@@ -237,8 +295,7 @@ func Run(version string) error {
 	}
 
 	service := Service{
-		github:         GitHub{githubClient, config.WebhookSecret},
-		AllowedSigners: config.AllowedSigners,
+		github: GitHub{githubClient, config.WebhookSecret},
 	}
 
 	router := http.NewServeMux()

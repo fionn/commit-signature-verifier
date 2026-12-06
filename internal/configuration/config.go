@@ -4,15 +4,11 @@
 package configuration
 
 import (
-	"bytes"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"strconv"
-
-	"github.com/fionn/commit-signature-verifier/internal/xssh"
 )
 
 // Secret is a secret slice of bytes.
@@ -36,8 +32,6 @@ type Configuration struct {
 	PrivateKey Secret
 	// WebhookSecret is the secret used to validate webhook payloads from Github.
 	WebhookSecret Secret
-	// AllowedSignersPath is the path to the SSH allowed signers file.
-	AllowedSigners []xssh.AllowedSigner
 }
 
 // FromEnv is a Configuration constructor that pulls configuration values from
@@ -82,60 +76,11 @@ func FromEnv() (*Configuration, error) {
 		return nil, fmt.Errorf("failed to unset WEBHOOK_SECRET: %w", err)
 	}
 
-	allowedSigners, err := AllowedSignersFromEnv()
-	if err != nil {
-		return nil, fmt.Errorf("failed to set allowed signers: %w", err)
-	}
-	slog.Debug("Loaded allowed signers", slog.Int("count", len(allowedSigners)))
-
 	return &Configuration{
 		Address:        address,
 		InstallationID: installationID,
 		AppID:          appID,
 		PrivateKey:     Secret([]byte(privateKey)),
 		WebhookSecret:  Secret([]byte(webhookSecret)),
-		AllowedSigners: allowedSigners,
 	}, nil
-}
-
-// AllowedSignersFromFile is a helper that takes a file and returns a parsed
-// list of xssh.AllowedSigners from it.
-func AllowedSignersFromFile(path string) (allowedSigners []xssh.AllowedSigner, err error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open allowed signers file %s: %w", path, err)
-	}
-	defer func() {
-		if err := f.Close(); err != nil {
-			slog.Error("Failed to close allowed signers file",
-				slog.String("path", path), slog.String("error", err.Error()))
-		}
-	}()
-
-	return xssh.ReadAllowedSigners(f)
-}
-
-// AllowedSignersFromBase64 is a helper function that takes a base64 blob and
-// returnes a parsed list of xssh.AllowedSigners from it.
-func AllowedSignersFromBase64(blob string) (allowedSigners []xssh.AllowedSigner, err error) {
-	return xssh.ReadAllowedSigners(base64.NewDecoder(base64.StdEncoding, bytes.NewReader([]byte(blob))))
-}
-
-// AllowedSignersFromEnv determines from available environment variables what
-// allowed signer configuration is available and parses it, returning a list of
-// xssh.AllowedSigners from it.
-func AllowedSignersFromEnv() (allowedSigners []xssh.AllowedSigner, err error) {
-	allowedSignersPath, ok := os.LookupEnv("SSH_ALLOWED_SIGNERS_PATH")
-	if ok {
-		slog.Debug("Loading allowed signers from file", slog.String("path", allowedSignersPath))
-		return AllowedSignersFromFile(allowedSignersPath)
-	}
-
-	allowedSignersBase64, ok := os.LookupEnv("SSH_ALLOWED_SIGNERS_BASE64")
-	if ok {
-		slog.Debug("Loading allowed signers from base64")
-		return AllowedSignersFromBase64(allowedSignersBase64)
-	}
-
-	return nil, errors.New("missing one of SSH_ALLOWED_SIGNERS_PATH or SSH_ALLOWED_SIGNERS_BASE64")
 }
