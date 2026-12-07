@@ -188,7 +188,8 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		slog.InfoContext(ctx, "Received push event",
 			slog.String("repository", *event.Repo.FullName),
 			slog.String("ref", *event.Ref),
-			slog.String("commit", *event.After))
+			slog.String("commit", *event.After),
+			slog.String("previous_commit", *event.Before))
 
 		ctx = context.WithValue(ctx,
 			github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
