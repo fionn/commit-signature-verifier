@@ -104,7 +104,7 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 		return nil
 	}
 
-	context := "commit-signature"
+	context := new("commit-signature")
 
 	repositoryCommit, _, err := s.github.Repositories.GetCommit(
 		ctx,
@@ -114,15 +114,14 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 		nil,
 	)
 	if err != nil {
-		state := "error"
 		description := fmt.Sprintf("Failed to get commit %s.", *event.After)
 		slog.ErrorContext(ctx, "Failed to get commit",
 			slog.String("commit", *event.After), slog.String("error", err.Error()))
 
 		return &github.RepoStatus{
-			State:       &state,
+			State:       new("error"),
 			Description: &description,
-			Context:     &context,
+			Context:     context,
 		}
 	}
 
@@ -133,16 +132,16 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 		panic("*commit.SHA != *event.After")
 	}
 
-	state := "failure"
+	state := new("failure")
 	ok, description := s.VerifyCommit(commit)
 	if ok {
-		state = "success"
+		state = new("success")
 	}
 
 	return &github.RepoStatus{
-		State:       &state,
+		State:       state,
 		Description: &description,
-		Context:     &context,
+		Context:     context,
 	}
 }
 
