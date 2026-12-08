@@ -144,6 +144,8 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 			panic("*repositoryCommit.SHA != *event.After")
 		}
 
+		repositoryCommit.Commit.SHA = repositoryCommit.SHA
+
 		commitChan <- repositoryCommit
 		return err
 	})
@@ -206,11 +208,8 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 	repositoryCommit := <-commitChan
 	allowedSigners := <-allowedSignersChan
 
-	commit := repositoryCommit.Commit
-	commit.SHA = repositoryCommit.SHA
-
 	state := new("failure")
-	ok, description := s.VerifyCommit(commit, allowedSigners)
+	ok, description := s.VerifyCommit(repositoryCommit.Commit, allowedSigners)
 	if ok {
 		state = new("success")
 	}
