@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/httplog/v3"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/bradleyfalzon/ghinstallation/v2"
 	"github.com/google/go-github/v88/github"
@@ -125,37 +126,27 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 		return nil
 	}
 
-	context := new("commit-signature")
+	getCommitGroup, ctx := errgroup.WithContext(ctx)
+	commitChan := make(chan *github.RepositoryCommit, 1)
 
-	// TODO: fetch concurrently. We get the commit and the relevant allowed
-	// signers file sequentially, which is ineffficient. We expect both to
-	// succeed, so can do these steps concurrently.
+	getCommitGroup.Go(func() error {
+		slog.DebugContext(ctx, "Fetching commit",
+			slog.String("repository", *event.Repo.FullName), slog.String("commit", *event.After))
+		repositoryCommit, _, err := s.github.Repositories.GetCommit(
+			ctx,
+			*event.Repo.Owner.Name,
+			*event.Repo.Name,
+			*event.After,
+			nil,
+		)
 
-	repositoryCommit, _, err := s.github.Repositories.GetCommit(
-		ctx,
-		*event.Repo.Owner.Name,
-		*event.Repo.Name,
-		*event.After,
-		nil,
-	)
-	if err != nil {
-		description := fmt.Sprintf("Failed to get commit %s.", *event.After)
-		slog.ErrorContext(ctx, "Failed to get commit",
-			slog.String("commit", *event.After), slog.String("error", err.Error()))
-
-		return &github.RepoStatus{
-			State:       new("error"),
-			Description: &description,
-			Context:     context,
+		if *repositoryCommit.SHA != *event.After {
+			panic("*repositoryCommit.SHA != *event.After")
 		}
-	}
 
-	commit := repositoryCommit.Commit
-	commit.SHA = repositoryCommit.SHA
-
-	if *commit.SHA != *event.After {
-		panic("*commit.SHA != *event.After")
-	}
+		commitChan <- repositoryCommit
+		return err
+	})
 
 	// We get the repository's allowed signers based on the default branch
 	// (code-owners-style). This behaviour isn't ideal if the commit is being
@@ -170,16 +161,38 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 	ref := "refs/heads/" + *event.Repo.DefaultBranch
 	if *event.Ref == ref {
 		slog.DebugContext(ctx, "Push is to default branch",
-			slog.String("ref", ref), slog.String("commit", *commit.SHA))
+			slog.String("ref", ref), slog.String("commit", *event.After))
 		ref = *event.Before
 	}
 
-	allowedSigners, err := s.getAllowedSigners(
-		ctx,
-		*event.Repo.Owner.Name,
-		*event.Repo.Name,
-		ref)
-	if err != nil {
+	getAllowedSignersGroup, ctx := errgroup.WithContext(ctx)
+	allowedSignersChan := make(chan []xssh.AllowedSigner, 1)
+
+	getAllowedSignersGroup.Go(func() error {
+		allowedSigners, err := s.getAllowedSigners(
+			ctx,
+			*event.Repo.Owner.Name,
+			*event.Repo.Name,
+			ref)
+		allowedSignersChan <- allowedSigners
+		return err
+	})
+
+	context := new("commit-signature")
+
+	if err := getCommitGroup.Wait(); err != nil {
+		description := fmt.Sprintf("Failed to get commit %s.", *event.After)
+		slog.ErrorContext(ctx, "Failed to get commit",
+			slog.String("commit", *event.After), slog.String("error", err.Error()))
+
+		return &github.RepoStatus{
+			State:       new("error"),
+			Description: &description,
+			Context:     context,
+		}
+	}
+
+	if err := getAllowedSignersGroup.Wait(); err != nil {
 		slog.ErrorContext(ctx, "Failed to fetch .allowed_signers",
 			slog.String("repository", *event.Repo.FullName), slog.String("ref", ref),
 			slog.String("error", err.Error()))
@@ -189,6 +202,12 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 			Context:     context,
 		}
 	}
+
+	repositoryCommit := <-commitChan
+	allowedSigners := <-allowedSignersChan
+
+	commit := repositoryCommit.Commit
+	commit.SHA = repositoryCommit.SHA
 
 	state := new("failure")
 	ok, description := s.VerifyCommit(commit, allowedSigners)

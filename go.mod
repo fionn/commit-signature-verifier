@@ -9,6 +9,7 @@ require (
 	github.com/google/go-github/v88 v88.0.0
 	github.com/hiddeco/sshsig v0.6.0
 	golang.org/x/crypto v0.60.0
+	golang.org/x/sync v0.25.0
 )
 
 require (
