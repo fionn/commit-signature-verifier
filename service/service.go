@@ -150,27 +150,27 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 		return err
 	})
 
-	// We get the repository's allowed signers based on the default branch
-	// (code-owners-style). This behaviour isn't ideal if the commit is being
-	// pushed to the default branch, since it means we are checking against a
-	// potentially attacker controlled copy of the list. To mitigate this, we
-	// check against the allowed signers as defined by the previous commit of
-	// the default branch, as it was before the push. But note that if an
-	// attacker can push to the defauly branch regardless of status checks, it
-	// is not possible for us to prevent this by marking the commit as having a
-	// bad signature -- the best we can to is log it and attach a failed status
-	// check.
-	ref := "refs/heads/" + *event.Repo.DefaultBranch
-	if *event.Ref == ref {
-		slog.DebugContext(ctx, "Push is to default branch",
-			slog.String("ref", ref), slog.String("commit", *event.After))
-		ref = *event.Before
-	}
-
 	getAllowedSignersGroup, ctx := errgroup.WithContext(ctx)
 	allowedSignersChan := make(chan []xssh.AllowedSigner, 1)
 
 	getAllowedSignersGroup.Go(func() error {
+		// We get the repository's allowed signers based on the default branch
+		// (code-owners-style). This behaviour isn't ideal if the commit is
+		// being pushed to the default branch, since it means we are checking
+		// against a potentially attacker controlled copy of the list. To
+		// mitigate this, we check against the allowed signers as defined by the
+		// previous commit of the default branch, as it was before the push. But
+		// note that if an attacker can push to the defauly branch regardless of
+		// status checks, it is not possible for us to prevent this by marking
+		// the commit as having a bad signature -- the best we can to is log it
+		// and attach a failed status check.
+		ref := "refs/heads/" + *event.Repo.DefaultBranch
+		if *event.Ref == ref {
+			slog.DebugContext(ctx, "Push is to default branch",
+				slog.String("ref", ref), slog.String("commit", *event.After))
+			ref = *event.Before
+		}
+
 		allowedSigners, err := s.getAllowedSigners(
 			ctx,
 			*event.Repo.Owner.Name,
@@ -196,8 +196,7 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 
 	if err := getAllowedSignersGroup.Wait(); err != nil {
 		slog.ErrorContext(ctx, "Failed to fetch .allowed_signers",
-			slog.String("repository", *event.Repo.FullName), slog.String("ref", ref),
-			slog.String("error", err.Error()))
+			slog.String("repository", *event.Repo.FullName), slog.String("error", err.Error()))
 		return &github.RepoStatus{
 			State:       new("error"),
 			Description: new("Failed to get allowed signers"),
