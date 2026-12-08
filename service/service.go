@@ -196,7 +196,7 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 	}
 
 	if err := getAllowedSignersGroup.Wait(); err != nil {
-		slog.ErrorContext(ctx, "Failed to fetch .allowed_signers",
+		slog.WarnContext(ctx, "Failed to fetch .allowed_signers",
 			slog.String("repository", *event.Repo.FullName), slog.String("error", err.Error()))
 		return &github.RepoStatus{
 			State:       new("error"),
