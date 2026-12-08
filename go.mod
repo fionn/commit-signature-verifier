@@ -7,7 +7,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/httplog/v3 v3.5.0
 	github.com/google/go-github/v88 v88.0.0
-	github.com/hiddeco/sshsig v0.5.1
+	github.com/hiddeco/sshsig v0.6.0
 	golang.org/x/crypto v0.60.0
 )
 
