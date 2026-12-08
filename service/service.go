@@ -289,15 +289,6 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func newGitHubClient(appID int64, installationID int64, privateKey []byte) (*github.Client, error) {
-	tr, err := ghinstallation.New(http.DefaultTransport, appID, installationID, privateKey)
-	if err != nil {
-		return nil, fmt.Errorf("failed to build transport: %w", err)
-	}
-
-	return github.NewClient(github.WithTransport(tr))
-}
-
 // Run initialises the service and executes the main event loop, listening for
 // commit payloads.
 func Run(version string) error {
@@ -306,7 +297,11 @@ func Run(version string) error {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
 
-	githubClient, err := newGitHubClient(config.AppID, config.InstallationID, config.PrivateKey)
+	tr, err := ghinstallation.New(http.DefaultTransport, config.AppID, config.InstallationID, config.PrivateKey)
+	if err != nil {
+		return fmt.Errorf("failed to build transport: %w", err)
+	}
+	githubClient, err := github.NewClient(github.WithTransport(tr))
 	if err != nil {
 		return fmt.Errorf("failed to create GitHub client: %w", err)
 	}
