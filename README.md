@@ -30,7 +30,6 @@ We expect the following environment variables to be set:
 
 * for GitHub:
   * `APP_ID`, the GitHub app ID,
-  * `INSTALLATION_ID`, the GitHub app installation ID,
   * `PRIVATE_KEY`, the GitHub app private key,
   * `WEBHOOK_SECRET`, the secret used to validate webhook payloads,
 * and for the server:
@@ -54,7 +53,7 @@ Or,
 
 ```shell
 make image
-podman run -e=INSTALLATION_ID -e=APP_ID -e=PRIVATE_KEY -e=WEBHOOK_SECRET -it -p 8080:8080 commit-signature-verifier
+podman run -e=APP_ID -e=PRIVATE_KEY -e=WEBHOOK_SECRET -it -p 8080:8080 commit-signature-verifier
 ```
 to run in a container.
 
@@ -82,7 +81,6 @@ Then add the proxy URL as the webhook URL in the application settings.
 ```
 fly launch --no-deploy
 fly secrets set APP_ID=$APP_ID
-fly secrets set INSTALLATION_ID=$INSTALLATION_ID
 fly secrets set PRIVATE_KEY=$PRIVATE_KEY
 fly secrets set WEBHOOK_SECRET=$WEBHOOK_SECRET
 make deploy

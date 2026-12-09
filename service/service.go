@@ -26,24 +26,23 @@ import (
 
 // GitHub encapsulates GitHub-related functionality.
 type GitHub struct {
-	*github.Client
-
-	webhookSecret configuration.Secret
+	client *github.Client
 }
 
-// Service provides the GitHub client and methods to handle commit payloads.
+// Service wraps the configuration and provides and methods to handle commit
+// payloads.
 type Service struct {
-	github GitHub
+	config configuration.Configuration
 }
 
 // getAllowedSigners downloads the .allowed_signers file from the root of the
 // given repository at the given ref, parses it and returns a list of allowed
 // signers.
-func (s Service) getAllowedSigners(ctx context.Context, owner string,
+func (g GitHub) getAllowedSigners(ctx context.Context, owner string,
 	repo string, ref string) ([]xssh.AllowedSigner, error) {
 	slog.DebugContext(ctx, "Fetching allowed signers",
 		slog.String("repository", owner+"/"+repo), slog.String("ref", ref))
-	contents, _, err := s.github.Repositories.DownloadContents(ctx, owner, repo, ".allowed_signers",
+	contents, _, err := g.client.Repositories.DownloadContents(ctx, owner, repo, ".allowed_signers",
 		&github.RepositoryContentGetOptions{Ref: ref})
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch allowed signers from repository: %w", err)
@@ -60,7 +59,7 @@ func (s Service) getAllowedSigners(ctx context.Context, owner string,
 
 // VerifyCommit takes a github.Commit and list of allowed signers and verifies
 // the commit signature against that list.
-func (s Service) VerifyCommit(commit *github.Commit,
+func VerifyCommit(commit *github.Commit,
 	allowedSigners []xssh.AllowedSigner) (ok bool, description string) {
 	if !*commit.Verification.Verified {
 		description = fmt.Sprintf("Commit %s is %s.", (*commit.SHA)[:7], *commit.Verification.Reason)
@@ -101,7 +100,7 @@ func (s Service) VerifyCommit(commit *github.Commit,
 
 // statusFromEvent takes a push event, fetches the underlying ref, sends it to
 // be verified and then returns a commit status object suitable for posting.
-func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *github.RepoStatus {
+func (g GitHub) statusFromEvent(ctx context.Context, event *github.PushEvent) *github.RepoStatus {
 	if strings.HasPrefix(*event.Ref, "refs/tags/") {
 		slog.DebugContext(ctx, "Received tag so skipping status", slog.String("ref", *event.Ref))
 		return nil
@@ -133,7 +132,7 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 	getCommitGroup.Go(func() error {
 		slog.DebugContext(ctx, "Fetching commit",
 			slog.String("repository", *event.Repo.FullName), slog.String("commit", *event.After))
-		repositoryCommit, _, err := s.github.Repositories.GetCommit(
+		repositoryCommit, _, err := g.client.Repositories.GetCommit(
 			ctx,
 			*event.Repo.Owner.Name,
 			*event.Repo.Name,
@@ -172,7 +171,7 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 			ref = *event.Before
 		}
 
-		allowedSigners, err := s.getAllowedSigners(
+		allowedSigners, err := g.getAllowedSigners(
 			ctx,
 			*event.Repo.Owner.Name,
 			*event.Repo.Name,
@@ -209,7 +208,7 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 	allowedSigners := <-allowedSignersChan
 
 	state := new("failure")
-	ok, description := s.VerifyCommit(repositoryCommit.Commit, allowedSigners)
+	ok, description := VerifyCommit(repositoryCommit.Commit, allowedSigners)
 	if ok {
 		state = new("success")
 	}
@@ -223,13 +222,13 @@ func (s Service) statusFromEvent(ctx context.Context, event *github.PushEvent) *
 
 // processPushEvent gets the commit signature state for the event and posts it
 // to the commit status, i.e. this is primarily a side-effect function.
-func (s Service) processPushEvent(ctx context.Context, event *github.PushEvent) error {
-	status := s.statusFromEvent(ctx, event)
+func (g GitHub) processPushEvent(ctx context.Context, event *github.PushEvent) error {
+	status := g.statusFromEvent(ctx, event)
 	if status == nil {
 		slog.DebugContext(ctx, "No status created for event")
 		return nil
 	}
-	_, _, err := s.github.Repositories.CreateStatus(
+	_, _, err := g.client.Repositories.CreateStatus(
 		ctx,
 		*event.Repo.Owner.Name,
 		*event.Repo.Name,
@@ -248,7 +247,7 @@ func (s Service) processPushEvent(ctx context.Context, event *github.PushEvent) 
 func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	payload, err := github.ValidatePayload(r, s.github.webhookSecret)
+	payload, err := github.ValidatePayload(r, s.config.WebhookSecret)
 	if err != nil {
 		slog.WarnContext(ctx, "Failed to validate payload", slog.String("error", err.Error()))
 		http.Error(w, "Failed to validate payload", http.StatusForbidden)
@@ -266,6 +265,7 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	case *github.PushEvent:
 		slog.InfoContext(ctx, "Received push event",
 			slog.String("repository", *event.Repo.FullName),
+			slog.Int64("installation_id", *event.Installation.ID),
 			slog.String("ref", *event.Ref),
 			slog.String("commit", *event.After),
 			slog.String("previous_commit", *event.Before))
@@ -273,7 +273,15 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		ctx = context.WithValue(ctx,
 			github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
 
-		err := s.processPushEvent(ctx, event)
+		githubService, err := newGitHubService(s.config.AppID, *event.Installation.ID, s.config.PrivateKey)
+		if err != nil {
+			slog.ErrorContext(ctx, "Failed to create GitHub client",
+				slog.String("error", err.Error()))
+			http.Error(w, "Failed to create GitHub client", http.StatusInternalServerError)
+			return
+		}
+
+		err = githubService.processPushEvent(ctx, event)
 		if err != nil {
 			slog.ErrorContext(ctx, "Failed to handle push event",
 				slog.String("error", err.Error()))
@@ -290,6 +298,21 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// TODO: consider caching.
+func newGitHubService(appID int64, installationID int64, privateKey []byte) (*GitHub, error) {
+	itr, err := ghinstallation.New(http.DefaultTransport, appID, installationID, privateKey)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build transport: %w", err)
+	}
+
+	client, err := github.NewClient(github.WithTransport(itr))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create GitHub client: %w", err)
+	}
+
+	return new(GitHub{client: client}), nil
+}
+
 // Run initialises the service and executes the main event loop, listening for
 // commit payloads.
 func Run(version string) error {
@@ -298,17 +321,8 @@ func Run(version string) error {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
 
-	tr, err := ghinstallation.New(http.DefaultTransport, config.AppID, config.InstallationID, config.PrivateKey)
-	if err != nil {
-		return fmt.Errorf("failed to build transport: %w", err)
-	}
-	githubClient, err := github.NewClient(github.WithTransport(tr))
-	if err != nil {
-		return fmt.Errorf("failed to create GitHub client: %w", err)
-	}
-
 	service := Service{
-		github: GitHub{githubClient, config.WebhookSecret},
+		config: *config,
 	}
 
 	router := http.NewServeMux()

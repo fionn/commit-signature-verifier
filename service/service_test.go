@@ -63,8 +63,7 @@ func TestCommit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			commit := loadCommit(t, tt.commitDataFile)
 			allowedSigners := populateAllowedSigners(t)
-			s := service.Service{}
-			ok, _ := s.VerifyCommit(commit, allowedSigners)
+			ok, _ := service.VerifyCommit(commit, allowedSigners)
 			if ok != tt.ok {
 				t.Errorf("Expected verification to be %v but got %v instead", tt.ok, ok)
 			}

@@ -24,8 +24,6 @@ func (Secret) LogValue() slog.Value {
 type Configuration struct {
 	// Address is the address to listen on, in the form domain:port.
 	Address string
-	// InstallationID is the GitHub application installation ID.
-	InstallationID int64
 	// AppID is the GitHub application ID.
 	AppID int64
 	// PrivateKey is the GitHub application private key.
@@ -40,15 +38,6 @@ func FromEnv() (*Configuration, error) {
 	address, ok := os.LookupEnv("ADDRESS")
 	if !ok {
 		address = "localhost:8080"
-	}
-
-	installationIDStr, ok := os.LookupEnv("INSTALLATION_ID")
-	if !ok {
-		return nil, errors.New("missing INSTALLATION_ID")
-	}
-	installationID, err := strconv.ParseInt(installationIDStr, 10, 64)
-	if err != nil {
-		return nil, fmt.Errorf("bad INSTALLATION_ID %s: %w", installationIDStr, err)
 	}
 
 	appIDStr, ok := os.LookupEnv("APP_ID")
@@ -77,10 +66,9 @@ func FromEnv() (*Configuration, error) {
 	}
 
 	return &Configuration{
-		Address:        address,
-		InstallationID: installationID,
-		AppID:          appID,
-		PrivateKey:     Secret([]byte(privateKey)),
-		WebhookSecret:  Secret([]byte(webhookSecret)),
+		Address:       address,
+		AppID:         appID,
+		PrivateKey:    Secret([]byte(privateKey)),
+		WebhookSecret: Secret([]byte(webhookSecret)),
 	}, nil
 }

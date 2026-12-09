@@ -19,11 +19,10 @@ func TestSecretRedaction(t *testing.T) {
 // Test setting configuration from environment.
 func TestFromEnv(t *testing.T) {
 	baseEnv := map[string]string{
-		"ADDRESS":         "localhost:1234",
-		"INSTALLATION_ID": "123",
-		"APP_ID":          "456",
-		"PRIVATE_KEY":     "private key",
-		"WEBHOOK_SECRET":  "webhook secret",
+		"ADDRESS":        "localhost:1234",
+		"APP_ID":         "456",
+		"PRIVATE_KEY":    "private key",
+		"WEBHOOK_SECRET": "webhook secret",
 	}
 
 	for key := range baseEnv {
@@ -40,19 +39,6 @@ func TestFromEnv(t *testing.T) {
 		_, err := configuration.FromEnv()
 		if err != nil {
 			t.Fatalf("Failed to set configuration from environment: %s", err)
-		}
-	})
-
-	t.Run("MissingInstallationID", func(t *testing.T) {
-		for key, value := range baseEnv {
-			if key != "INSTALLATION_ID" {
-				t.Setenv(key, value)
-			}
-		}
-
-		_, err := configuration.FromEnv()
-		if err == nil {
-			t.Fatalf("Failed to return error when required variable INSTALLATION_ID is missing")
 		}
 	})
 }
