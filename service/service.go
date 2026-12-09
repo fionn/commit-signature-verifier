@@ -98,9 +98,9 @@ func VerifyCommit(commit *github.Commit,
 	return true, description
 }
 
-// statusFromEvent takes a push event, fetches the underlying ref, sends it to
+// StatusFromEvent takes a push event, fetches the underlying ref, sends it to
 // be verified and then returns a commit status object suitable for posting.
-func (g GitHub) statusFromEvent(ctx context.Context, event *github.PushEvent) *github.RepoStatus {
+func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *github.RepoStatus {
 	if strings.HasPrefix(*event.Ref, "refs/tags/") {
 		slog.DebugContext(ctx, "Received tag so skipping status", slog.String("ref", *event.Ref))
 		return nil
@@ -211,7 +211,7 @@ func (g GitHub) statusFromEvent(ctx context.Context, event *github.PushEvent) *g
 // processPushEvent gets the commit signature state for the event and posts it
 // to the commit status, i.e. this is primarily a side-effect function.
 func (g GitHub) processPushEvent(ctx context.Context, event *github.PushEvent) error {
-	status := g.statusFromEvent(ctx, event)
+	status := g.StatusFromEvent(ctx, event)
 	if status == nil {
 		slog.DebugContext(ctx, "No status created for event")
 		return nil
@@ -261,7 +261,7 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		ctx = context.WithValue(ctx,
 			github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
 
-		githubService, err := newGitHubService(s.config.AppID, *event.Installation.ID, s.config.PrivateKey)
+		githubService, err := NewGitHubService(s.config.AppID, *event.Installation.ID, s.config.PrivateKey)
 		if err != nil {
 			slog.ErrorContext(ctx, "Failed to create GitHub client",
 				slog.String("error", err.Error()))
@@ -287,7 +287,7 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // TODO: consider caching.
-func newGitHubService(appID int64, installationID int64, privateKey []byte) (*GitHub, error) {
+func NewGitHubService(appID int64, installationID int64, privateKey []byte) (*GitHub, error) {
 	itr, err := ghinstallation.New(http.DefaultTransport, appID, installationID, privateKey)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build transport: %w", err)
