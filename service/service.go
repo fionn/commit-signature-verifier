@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -32,7 +33,53 @@ type GitHub struct {
 // Service wraps the configuration and provides and methods to handle commit
 // payloads.
 type Service struct {
-	config configuration.Configuration
+	config          configuration.Configuration
+	whitelistRanges []net.IPNet
+}
+
+func getGitHubHookIPRanges(ctx context.Context) (hookRanges []net.IPNet, err error) {
+	client, err := github.NewClient()
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+
+	meta, _, err := client.Meta.Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to reach GitHub metadata service: %w", err)
+	}
+
+	for _, s := range meta.Hooks {
+		_, hookRange, err := net.ParseCIDR(s)
+		if err != nil {
+			return nil, err
+		}
+		hookRanges = append(hookRanges, *hookRange)
+	}
+	return hookRanges, nil
+}
+
+// allowedSource determines if the given request is from an allowed source,
+// based on the IP address whitelist in the service and on the alleged source IP
+// address. This is best effort and will fail open.
+func (s Service) allowedSource(r *http.Request) bool {
+	if len(s.whitelistRanges) == 0 {
+		return true
+	}
+
+	sourceIPAddress := net.ParseIP(r.Header.Get("Fly-Client-Ip"))
+	if sourceIPAddress == nil {
+		return true
+	}
+
+	for _, IPRange := range s.whitelistRanges {
+		if IPRange.Contains(sourceIPAddress) {
+			return true
+		}
+	}
+	return false
 }
 
 // getAllowedSigners downloads the .allowed_signers file from the root of the
@@ -235,6 +282,12 @@ func (g GitHub) processPushEvent(ctx context.Context, event *github.PushEvent) e
 func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
+	if !s.allowedSource(r) {
+		slog.WarnContext(ctx, "Rejecting request from unknown source")
+		http.Error(w, "Bad source", http.StatusUnauthorized)
+		return
+	}
+
 	payload, err := github.ValidatePayload(r, s.config.WebhookSecret)
 	if err != nil {
 		slog.WarnContext(ctx, "Failed to validate payload", slog.String("error", err.Error()))
@@ -309,8 +362,16 @@ func Run(version string) error {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
 
+	gitHubHookIPRanges, err := getGitHubHookIPRanges(context.Background())
+	if err != nil {
+		slog.Error("Failed to get IP address ranges for GitHub hooks",
+			slog.String("error", err.Error()))
+	}
+	slog.Debug("Retrieved hook IP address ranges")
+
 	service := Service{
-		config: *config,
+		config:          *config,
+		whitelistRanges: gitHubHookIPRanges,
 	}
 
 	router := http.NewServeMux()
