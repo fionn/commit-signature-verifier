@@ -26,6 +26,37 @@ jobs:
       - name: Verify commit signature
         uses: fionn/git-strict-verify-commit@v0.0.1
 
+  verify-signature-ad-hoc:
+
+    name: Verify Signature Ad Hoc
+    runs-on: ubuntu-26.04
+    if: github.ref == 'refs/heads/master' && github.ref_protected
+    environment:
+      name: ad-hoc
+      deployment: false
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Verify Signature
+        run: go run cmd/local/main.go $GITHUB_REPOSITORY $GITHUB_REF $GITHUB_SHA
+        env:
+          APP_ID: "TODO"
+          PRIVATE_KEY: "TODO"
+          WEBHOOK_SECRET: ""
+
   lint:
 
     name: Lint
