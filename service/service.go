@@ -286,7 +286,7 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// TODO: consider caching.
+// NewGitHubService creates a service.GitHub instance.
 func NewGitHubService(appID int64, installationID int64, privateKey []byte) (*GitHub, error) {
 	itr, err := ghinstallation.New(http.DefaultTransport, appID, installationID, privateKey)
 	if err != nil {
