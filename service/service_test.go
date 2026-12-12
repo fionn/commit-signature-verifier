@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"encoding/json"
+	"log/slog"
 	"os"
 	"testing"
 
@@ -46,6 +47,12 @@ func loadCommit(t *testing.T, path string) *github.Commit {
 	commit := repositoryCommit.Commit
 	commit.SHA = repositoryCommit.SHA
 	return commit
+}
+
+// TestMain disables the logger and runs the tests.
+func TestMain(m *testing.M) {
+	slog.SetDefault(slog.New(slog.DiscardHandler))
+	os.Exit(m.Run())
 }
 
 // /TestCommit tests handling of commit push payloads.
