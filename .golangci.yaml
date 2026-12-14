@@ -1,0 +1,71 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bidichk
+    - bodyclose
+    - canonicalheader
+    - contextcheck
+    - decorder
+    - embeddedstructfieldcheck
+    - errname
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - gocheckcompilerdirectives
+    - gochecknoinits
+    - gochecksumtype
+    # - goconst
+    - godoclint
+    - godot
+    - gosec
+    - iface
+    - intrange
+    # - lll
+    - loggercheck
+    - misspell
+    # - mnd
+    - musttag
+    - noctx
+    - nolintlint
+    - perfsprint
+    - predeclared
+    - sloglint
+    - thelper
+    - usestdlibvars
+    - usetesting
+    - whitespace
+    # - wrapcheck
+    # - wsl_v5
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+      verbose: true
+    godoclint:
+      default: all
+      disable:
+        - start-with-name
+    iface:
+      enable:
+        - identical
+        - unused
+        - opaque
+        - unexported
+    loggercheck:
+      kitlog: false
+      klog: false
+      logr: false
+      slog: true
+      zap: false
+      require-string-key: true
+      no-printf-like: true
+    sloglint:
+      attr-only: true
+      # no-global: all
+      context: scope
+      static-msg: true
+      msg-style: capitalized
+      key-naming-case: snake
