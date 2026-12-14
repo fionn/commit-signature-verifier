@@ -66,15 +66,13 @@ func verifySignature(message []byte, signatureBytes []byte, allowedSigner Allowe
 		return fmt.Errorf("failed to parse SSH signature: %s", err.Error())
 	}
 
-	slog.Debug(
-		"Loaded signature",
+	slog.Debug("Verifying signature",
+		slog.String("message", string(message)),
+		slog.String("public_key",
+			strings.TrimSpace(string(ssh.MarshalAuthorizedKey(allowedSigner.PublicKey)))),
 		slog.String("format", signature.Signature.Format),
 		slog.String("hash_algorithm", signature.HashAlgorithm.String()),
-		slog.String("namespace", signature.Namespace),
-	)
-	slog.Debug("Verifying message",
-		slog.String("message", string(message)),
-		slog.String("public_key", strings.TrimSpace(string(ssh.MarshalAuthorizedKey(allowedSigner.PublicKey)))))
+		slog.String("namespace", signature.Namespace))
 
 	// The signature verification below only checks if the signature is over a
 	// given namespace, but doesn't know if the allowed signer has excluded this
