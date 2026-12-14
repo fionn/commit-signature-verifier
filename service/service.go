@@ -154,8 +154,6 @@ func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *g
 		// and attach a failed status check.
 		ref := "refs/heads/" + *event.Repo.DefaultBranch
 		if *event.Ref == ref {
-			slog.DebugContext(ctx, "Push is to default branch",
-				slog.String("ref", ref), slog.String("commit", *event.After))
 			ref = *event.Before
 		}
 
@@ -256,7 +254,8 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 			slog.Int64("installation_id", *event.Installation.ID),
 			slog.String("ref", *event.Ref),
 			slog.String("commit", *event.After),
-			slog.String("previous_commit", *event.Before))
+			slog.String("previous_commit", *event.Before),
+			slog.String("default_branch", *event.Repo.DefaultBranch))
 
 		ctx = context.WithValue(ctx,
 			github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
