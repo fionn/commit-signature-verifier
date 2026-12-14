@@ -71,6 +71,7 @@ func parseOptions(options []string) (optionsStruct Options, err error) {
 			if !found {
 				return optionsStruct, fmt.Errorf("failed to parse option: %s", k)
 			}
+
 			v = strings.Trim(v, "\"")
 
 			switch k {
@@ -85,6 +86,7 @@ func parseOptions(options []string) (optionsStruct Options, err error) {
 			}
 		}
 	}
+
 	return optionsStruct, err
 }
 
@@ -102,6 +104,7 @@ func ParseAllowedSigner(in string) (allowedSigner *AllowedSigner, err error) {
 	}
 
 	options, err := parseOptions(optionsStr)
+
 	return &AllowedSigner{strings.Split(principalsBytes, ","), options,
 		publicKey, comment, rest}, err
 }
@@ -115,6 +118,7 @@ func ReadAllowedSigners(f io.Reader) (allowedSigners []AllowedSigner, err error)
 		if err != nil {
 			return nil, fmt.Errorf("failed to parse allowed signer: %w", err)
 		}
+
 		allowedSigners = append(allowedSigners, *allowedSigner)
 	}
 

@@ -42,11 +42,13 @@ func (g GitHub) getAllowedSigners(ctx context.Context, owner string,
 	repo string, ref string) ([]xssh.AllowedSigner, error) {
 	slog.DebugContext(ctx, "Fetching allowed signers",
 		slog.String("repository", owner+"/"+repo), slog.String("ref", ref))
+
 	contents, _, err := g.client.Repositories.DownloadContents(ctx, owner, repo, ".allowed_signers",
 		&github.RepositoryContentGetOptions{Ref: ref})
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch allowed signers from repository: %w", err)
 	}
+
 	defer func() {
 		err := contents.Close()
 		if err != nil {
@@ -54,6 +56,7 @@ func (g GitHub) getAllowedSigners(ctx context.Context, owner string,
 				slog.String("err", err.Error()))
 		}
 	}()
+
 	return xssh.ReadAllowedSigners(contents)
 }
 

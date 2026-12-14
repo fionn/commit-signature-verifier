@@ -22,6 +22,7 @@ func parseArgs() (repoFullName, branch, commit string, err error) {
 		return "", "", "",
 			fmt.Errorf("expected exactly three arguments, received %d", len(arguments)-1)
 	}
+
 	return arguments[1], arguments[2], arguments[3], nil
 }
 
@@ -75,6 +76,7 @@ func main() {
 	status := g.StatusFromEvent(context.Background(), &event)
 
 	fmt.Println(*status.Description)
+
 	if *status.State != "success" {
 		os.Exit(1)
 	}

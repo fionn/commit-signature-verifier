@@ -29,11 +29,13 @@ func TestSSHSignature(t *testing.T) {
 	timestamp := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	namespace := "git"
 	identity := "git@fionn.computer"
+
 	allowedSigner, err := xssh.ParseAllowedSigner(`git@fionn.computer namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILbkp0LwqqV/w6wAGV9bwiR6FpHC/5DtiBAKFLZxvaSp fionn@lotus`)
-	allowedSigners := []xssh.AllowedSigner{*allowedSigner}
 	if err != nil {
 		t.Fatalf("failed to parse test allowed signers: %s", err)
 	}
+
+	allowedSigners := []xssh.AllowedSigner{*allowedSigner}
 
 	tests := []struct {
 		name           string

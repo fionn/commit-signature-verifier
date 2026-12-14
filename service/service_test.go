@@ -14,6 +14,7 @@ import (
 
 func populateAllowedSigners(t *testing.T) []xssh.AllowedSigner {
 	t.Helper()
+
 	allowedSigner, err := xssh.ParseAllowedSigner(`git@fionn.computer namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILbkp0LwqqV/w6wAGV9bwiR6FpHC/5DtiBAKFLZxvaSp fionn@lotus`)
 	if err != nil {
 		t.Fatalf("failed to parse allowed signer: %s", err)
@@ -24,10 +25,12 @@ func populateAllowedSigners(t *testing.T) []xssh.AllowedSigner {
 func loadCommit(t *testing.T, path string) *github.Commit {
 	t.Helper()
 	dataDirectory := "test_data"
+
 	root, err := os.OpenRoot(dataDirectory)
 	if err != nil {
 		t.Fatalf("Failed to open directory: %s", dataDirectory)
 	}
+
 	defer func() {
 		if root.Close() != nil {
 			t.Fatalf("Failed to close directory: %s", dataDirectory)
@@ -40,10 +43,12 @@ func loadCommit(t *testing.T, path string) *github.Commit {
 	}
 
 	repositoryCommit := new(github.RepositoryCommit)
+
 	err = json.Unmarshal(commitJson, &repositoryCommit)
 	if err != nil {
 		t.Fatalf("Failed to unmarshal test commit payload: %s", err)
 	}
+
 	commit := repositoryCommit.Commit
 	commit.SHA = repositoryCommit.SHA
 	return commit
@@ -70,6 +75,7 @@ func TestCommit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			commit := loadCommit(t, tt.commitDataFile)
 			allowedSigners := populateAllowedSigners(t)
+
 			ok, _ := service.VerifyCommit(commit, allowedSigners)
 			if ok != tt.ok {
 				t.Errorf("Expected verification to be %v but got %v instead", tt.ok, ok)
