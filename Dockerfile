@@ -7,7 +7,7 @@ RUN ["go", "mod", "download"]
 
 COPY . .
 ARG VERSION
-RUN go build -v -trimpath -mod=readonly -ldflags="-s -w -X main.version=${VERSION}" \
+RUN go build -v -trimpath -mod=readonly -ldflags="-s -X main.version=${VERSION}" \
     -o bin/commit-signature-verifier github.com/fionn/commit-signature-verifier/cmd
 
 FROM scratch

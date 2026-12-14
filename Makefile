@@ -8,7 +8,7 @@ export VERSION ?= $(shell git describe --tags --always --dirty)
 build: bin/commit-signature-verifier
 
 bin/commit-signature-verifier: $(SRC) go.mod go.sum
-	go build -v -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o $@ github.com/fionn/commit-signature-verifier/cmd
+	go build -v -trimpath -ldflags="-s -X main.version=${VERSION}" -o $@ github.com/fionn/commit-signature-verifier/cmd
 
 .PHONY: image
 image: $(SRC) go.mod go.sum Dockerfile
