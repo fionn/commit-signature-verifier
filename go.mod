@@ -13,7 +13,12 @@ require (
 )
 
 require (
+	github.com/boumenot/gocover-cobertura v1.6.0 // indirect
 	github.com/golang-jwt/jwt/v4 v4.5.2 // indirect
 	github.com/google/go-querystring v1.2.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
 )
+
+tool github.com/boumenot/gocover-cobertura
