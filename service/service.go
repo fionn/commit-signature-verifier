@@ -274,11 +274,17 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 				slog.String("error", err.Error()))
 			http.Error(w, "Failed to handle push event", http.StatusInternalServerError)
 		} else {
-			if _, err := w.Write([]byte("Event processed successfully.")); err != nil {
+			if _, err := w.Write([]byte("Push event processed successfully.")); err != nil {
 				slog.ErrorContext(ctx, "Failed to respond to webhook",
 					slog.String("error", err.Error()))
 			}
 		}
+	case *github.InstallationEvent:
+		slog.InfoContext(ctx, "Received installation event",
+			slog.String("action", *event.Action),
+			slog.Int64("installation_id", *event.Installation.ID),
+			slog.String("requester", *event.Requester.Login),
+			slog.Any("repositories", event.Repositories))
 	default:
 		slog.WarnContext(ctx, "Received webhook for unexpected event", slog.Any("event", event))
 		http.Error(w, "Received webhook for unexpected event", http.StatusBadRequest)
