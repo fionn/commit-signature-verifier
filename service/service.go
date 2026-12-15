@@ -26,7 +26,8 @@ import (
 
 // GitHub encapsulates GitHub-related functionality.
 type GitHub struct {
-	client *github.Client
+	client           *github.Client
+	statusCheckLabel string
 }
 
 // Service wraps the configuration and provides and methods to handle commit
@@ -182,8 +183,6 @@ func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *g
 		return err
 	})
 
-	context := new("commit-signature")
-
 	if err := getCommitGroup.Wait(); err != nil {
 		description := fmt.Sprintf("Failed to get commit %s.", *event.After)
 		slog.ErrorContext(ctx, "Failed to get commit",
@@ -192,7 +191,7 @@ func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *g
 		return &github.RepoStatus{
 			State:       new("error"),
 			Description: &description,
-			Context:     context,
+			Context:     &g.statusCheckLabel,
 		}
 	}
 
@@ -202,7 +201,7 @@ func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *g
 		return &github.RepoStatus{
 			State:       new("error"),
 			Description: new("Failed to get allowed signers"),
-			Context:     context,
+			Context:     &g.statusCheckLabel,
 		}
 	}
 
@@ -218,7 +217,7 @@ func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *g
 	return &github.RepoStatus{
 		State:       state,
 		Description: &description,
-		Context:     context,
+		Context:     &g.statusCheckLabel,
 	}
 }
 
@@ -276,7 +275,8 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		ctx = context.WithValue(ctx,
 			github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
 
-		githubService, err := NewGitHubService(s.config.AppID, *event.Installation.ID, s.config.PrivateKey)
+		githubService, err := NewGitHubService(s.config.AppID, *event.Installation.ID,
+			s.config.PrivateKey, s.config.StatusCheckLabel)
 		if err != nil {
 			slog.ErrorContext(ctx, "Failed to create GitHub client",
 				slog.String("error", err.Error()))
@@ -308,7 +308,8 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // NewGitHubService creates a service.GitHub instance.
-func NewGitHubService(appID int64, installationID int64, privateKey []byte) (*GitHub, error) {
+func NewGitHubService(appID int64, installationID int64, privateKey []byte,
+	statusCheckLabel string) (*GitHub, error) {
 	itr, err := ghinstallation.New(http.DefaultTransport, appID, installationID, privateKey)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build transport: %w", err)
@@ -319,7 +320,10 @@ func NewGitHubService(appID int64, installationID int64, privateKey []byte) (*Gi
 		return nil, fmt.Errorf("failed to create GitHub client: %w", err)
 	}
 
-	return new(GitHub{client: client}), nil
+	return new(GitHub{
+		client:           client,
+		statusCheckLabel: statusCheckLabel,
+	}), nil
 }
 
 // Run initialises the service and executes the main event loop, listening for

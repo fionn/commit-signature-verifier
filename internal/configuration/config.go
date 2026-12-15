@@ -30,6 +30,8 @@ type Configuration struct {
 	PrivateKey Secret
 	// WebhookSecret is the secret used to validate webhook payloads from GitHub.
 	WebhookSecret Secret
+	// StatusCheckLabel is the string used to identify the status check.
+	StatusCheckLabel string
 }
 
 // FromEnv is a Configuration constructor that pulls configuration values from
@@ -65,10 +67,16 @@ func FromEnv() (*Configuration, error) {
 		return nil, fmt.Errorf("failed to unset WEBHOOK_SECRET: %w", err)
 	}
 
+	statusCheckLabel, ok := os.LookupEnv("STATUS_CHECK_LABEL")
+	if !ok {
+		statusCheckLabel = "Commit Signature"
+	}
+
 	return &Configuration{
-		Address:       address,
-		AppID:         appID,
-		PrivateKey:    Secret([]byte(privateKey)),
-		WebhookSecret: Secret([]byte(webhookSecret)),
+		Address:          address,
+		AppID:            appID,
+		PrivateKey:       Secret([]byte(privateKey)),
+		WebhookSecret:    Secret([]byte(webhookSecret)),
+		StatusCheckLabel: statusCheckLabel,
 	}, nil
 }

@@ -32,6 +32,7 @@ We expect the following environment variables to be set:
   * `APP_ID`, the GitHub app ID,
   * `PRIVATE_KEY`, the GitHub app private key,
   * `WEBHOOK_SECRET`, the secret used to validate webhook payloads,
+  * `STATUS_CHECK_LABEL`, the string to identify the status check on GitHub (optional, defaults to "Commit Signature")
 * and for the server:
   * `ADDRESS`, the address to listen on (optional and defaults to `localhost:8080`).
 

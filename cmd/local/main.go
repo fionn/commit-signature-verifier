@@ -68,7 +68,7 @@ func main() {
 		panic(err)
 	}
 
-	g, err := service.NewGitHubService(config.AppID, installationID, config.PrivateKey)
+	g, err := service.NewGitHubService(config.AppID, installationID, config.PrivateKey, config.StatusCheckLabel)
 	if err != nil {
 		panic(err)
 	}
