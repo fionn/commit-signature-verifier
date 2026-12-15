@@ -1,0 +1,39 @@
+name: Deploy
+
+on:
+  push:
+    branches: [release/staging]
+
+permissions:
+  contents: read
+
+jobs:
+
+  deploy-staging:
+
+    name: Deploy to staging
+    runs-on: ubuntu-26.04
+    if: github.ref == 'refs/heads/release/staging' && github.ref_protected
+    environment: staging
+    concurrency: deploy
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-tags: true
+
+      - name: Get version
+        run: |
+          version="$(git describe --tags --always --dirty)"
+          echo "VERSION=$version" >> $GITHUB_ENV
+
+      - name: Setup Fly
+        uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+
+      - name: Deploy
+        run: flyctl deploy --build-arg "VERSION=$VERSION" --remote-only --app commit-signature-verifier-staging
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
