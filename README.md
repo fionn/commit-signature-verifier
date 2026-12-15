@@ -77,6 +77,19 @@ Then add the proxy URL as the webhook URL in the application settings.
 
 ## Deploying
 
+### GitHub
+
+Visit https://github.com/settings/apps and create a new GitHub app.
+Generate a webhook secret and enter it.
+
+Under "Permissions", set:
+* "Commit statuses" to "Read and Write",
+* "Contents" to "Read-only".
+
+Under "Subscribe to events", select "Push".
+
+On creation, generate a private key.
+
 ### Fly
 
 If using a custom application name
