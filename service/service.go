@@ -85,6 +85,19 @@ func VerifyCommit(commit *github.Commit,
 	// which is done at time of push.
 	timestamp := *commit.Committer.Date.GetTime()
 
+	headers, commitMessage, ok := strings.Cut(string(message), "\n\n")
+	if !ok {
+		slog.Error("Commit has unusual structure",
+			slog.String("message", string(message)), slog.String("commit", *commit.SHA))
+		return false, fmt.Sprintf("Commit %s is malformed.", (*commit.SHA)[:7])
+	} else {
+		subject, body, _ := strings.Cut(commitMessage, "\n\n")
+		slog.Debug("Verifying commit",
+			slog.Any("headers", strings.Split(headers, "\n")),
+			slog.String("subject", strings.TrimSpace(subject)),
+			slog.String("body", strings.TrimSpace(body)))
+	}
+
 	if err := xssh.Verify(message, signature, signerIdentity, allowedSigners, "git", timestamp); err != nil {
 		description = fmt.Sprintf("Commit %s has bad signature: %s.", (*commit.SHA)[:7], err.Error())
 		slog.Info("Commit has bad signature",

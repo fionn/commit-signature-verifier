@@ -67,7 +67,6 @@ func verifySignature(message []byte, signatureBytes []byte, allowedSigner Allowe
 	}
 
 	slog.Debug("Verifying signature",
-		slog.String("message", string(message)),
 		slog.String("public_key",
 			strings.TrimSpace(string(ssh.MarshalAuthorizedKey(allowedSigner.PublicKey)))),
 		slog.String("format", signature.Signature.Format),
