@@ -301,6 +301,11 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	case *github.InstallationRepositoriesEvent:
 		slog.InfoContext(ctx, "Received installation_repositories event",
 			slog.Any("event", event))
+	case *github.MarketplacePurchaseEvent:
+		// We allegedly must handle events of this type in order to be published
+		// in the marketplace.
+		slog.InfoContext(ctx, "Received marketplace_purchase event",
+			slog.Any("event", event))
 	default:
 		slog.WarnContext(ctx, "Received webhook for unexpected event", slog.Any("event", event))
 		http.Error(w, "Received webhook for unexpected event", http.StatusBadRequest)
