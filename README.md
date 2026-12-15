@@ -24,6 +24,8 @@ The application requires the following permissions:
 
 Add a `.allowed_signers` file to the root of the repository on the default branch.
 
+Then install the application from [github.com/apps/commit-signature-verifier](https://github.com/apps/commit-signature-verifier).
+
 ### Service Configuration
 
 We expect the following environment variables to be set:
