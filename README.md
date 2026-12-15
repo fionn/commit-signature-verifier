@@ -79,6 +79,18 @@ Then add the proxy URL as the webhook URL in the application settings.
 
 ### Fly
 
+If using a custom application name
+```
+fly apps create commit-signature-verifier-staging  # for example
+fly secrets set --app commit-signature-verifier-staging APP_ID=$APP_ID
+fly secrets set --app commit-signature-verifier-staging PRIVATE_KEY=$PRIVATE_KEY
+fly secrets set --app commit-signature-verifier-staging WEBHOOK_SECRET=$WEBHOOK_SECRET
+fly secrets set --app commit-signature-verifier-staging STATUS_CHECK_LABEL=$STATUS_CHECK_LABEL
+make deploy-staging
+
+```
+else
+
 ```
 fly launch --no-deploy
 fly secrets set APP_ID=$APP_ID

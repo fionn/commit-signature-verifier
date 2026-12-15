@@ -1,4 +1,4 @@
 bin/
 coverage.out
 *.pem
-.env
+*.env

@@ -39,3 +39,7 @@ clean:
 .PHONY: deploy
 deploy:
 	fly deploy --build-arg "VERSION=${VERSION}"
+
+.PHONY: deploy-staging
+deploy-staging:
+	fly deploy --build-arg "VERSION=${VERSION}" --app commit-signature-verifier-staging
