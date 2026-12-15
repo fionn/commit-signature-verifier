@@ -297,10 +297,10 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	case *github.InstallationEvent:
 		slog.InfoContext(ctx, "Received installation event",
-			slog.String("action", *event.Action),
-			slog.Int64("installation_id", *event.Installation.ID),
-			slog.String("requester", *event.Requester.Login),
-			slog.Any("repositories", event.Repositories))
+			slog.Any("event", event))
+	case *github.InstallationRepositoriesEvent:
+		slog.InfoContext(ctx, "Received installation_repositories event",
+			slog.Any("event", event))
 	default:
 		slog.WarnContext(ctx, "Received webhook for unexpected event", slog.Any("event", event))
 		http.Error(w, "Received webhook for unexpected event", http.StatusBadRequest)
