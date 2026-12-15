@@ -27,7 +27,7 @@ func TestFromEnv(t *testing.T) {
 
 	for key := range baseEnv {
 		if err := os.Unsetenv(key); err != nil {
-			t.Fatalf("Coundn't unset environment variable %s prior to test: %s", key, err)
+			t.Fatalf("Couldn't unset environment variable %s prior to test: %s", key, err)
 		}
 	}
 

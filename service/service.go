@@ -164,7 +164,7 @@ func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *g
 		// against a potentially attacker controlled copy of the list. To
 		// mitigate this, we check against the allowed signers as defined by the
 		// previous commit of the default branch, as it was before the push. But
-		// note that if an attacker can push to the defauly branch regardless of
+		// note that if an attacker can push to the default branch regardless of
 		// status checks, it is not possible for us to prevent this by marking
 		// the commit as having a bad signature -- the best we can to is log it
 		// and attach a failed status check.

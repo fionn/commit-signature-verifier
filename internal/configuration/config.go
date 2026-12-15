@@ -28,7 +28,7 @@ type Configuration struct {
 	AppID int64
 	// PrivateKey is the GitHub application private key.
 	PrivateKey Secret
-	// WebhookSecret is the secret used to validate webhook payloads from Github.
+	// WebhookSecret is the secret used to validate webhook payloads from GitHub.
 	WebhookSecret Secret
 }
 
