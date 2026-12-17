@@ -95,7 +95,7 @@ On creation, generate a private key.
 ### Fly
 
 If using a custom application name
-```
+```shell
 fly apps create commit-signature-verifier-staging  # for example
 fly secrets set --app commit-signature-verifier-staging APP_ID=$APP_ID
 fly secrets set --app commit-signature-verifier-staging PRIVATE_KEY=$PRIVATE_KEY
@@ -105,7 +105,7 @@ make deploy-staging
 ```
 else
 
-```
+```shell
 fly launch --no-deploy
 fly secrets set APP_ID=$APP_ID
 fly secrets set PRIVATE_KEY=$PRIVATE_KEY
