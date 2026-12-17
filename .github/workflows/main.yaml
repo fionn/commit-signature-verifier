@@ -26,6 +26,23 @@ jobs:
       - name: Verify commit signature
         uses: fionn/git-strict-verify-commit@v0.0.1
 
+  lint-infrastructure:
+
+    name: Lint Infrastructure
+    runs-on: ubuntu-26.04-arm
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Lint container file
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: Dockerfile
+
   lint:
 
     name: Lint
@@ -56,11 +73,6 @@ jobs:
 
       - name: Check dependency tidiness
         run: go mod tidy -diff
-
-      - name: Lint container file
-        uses: hadolint/hadolint-action@v3.5.0
-        with:
-          dockerfile: Dockerfile
 
   test:
 
