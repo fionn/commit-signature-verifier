@@ -66,7 +66,7 @@ func (g GitHub) getAllowedSigners(ctx context.Context, owner string,
 func VerifyCommit(commit *github.Commit,
 	allowedSigners []xssh.AllowedSigner) (ok bool, description string) {
 	if !*commit.Verification.Verified {
-		description = fmt.Sprintf("Commit %s is %s.", (*commit.SHA)[:7], *commit.Verification.Reason)
+		description = fmt.Sprintf("Commit %s is %s", (*commit.SHA)[:7], *commit.Verification.Reason)
 		slog.Info("Commit unverified on GitHub",
 			slog.String("commit", *commit.SHA), slog.String("error", description))
 		return false, description
@@ -100,7 +100,7 @@ func VerifyCommit(commit *github.Commit,
 	}
 
 	if err := xssh.Verify(message, signature, signerIdentity, allowedSigners, "git", timestamp); err != nil {
-		description = fmt.Sprintf("Commit %s has bad signature: %s.", (*commit.SHA)[:7], err.Error())
+		description = fmt.Sprintf("Commit %s has bad signature: %s", (*commit.SHA)[:7], err.Error())
 		slog.Info("Commit has bad signature",
 			slog.String("commit", *commit.SHA),
 			slog.String("identity", signerIdentity),
@@ -108,7 +108,7 @@ func VerifyCommit(commit *github.Commit,
 		return false, description
 	}
 
-	description = fmt.Sprintf("Commit %s has good signature.", (*commit.SHA)[:7])
+	description = fmt.Sprintf("Commit %s has good signature", (*commit.SHA)[:7])
 	slog.Info("Commit has good signature",
 		slog.String("identity", signerIdentity),
 		slog.String("commit", *commit.SHA))
@@ -184,7 +184,7 @@ func (g GitHub) StatusFromEvent(ctx context.Context, event *github.PushEvent) *g
 	})
 
 	if err := getCommitGroup.Wait(); err != nil {
-		description := fmt.Sprintf("Failed to get commit %s.", *event.After)
+		description := "Failed to get commit " + *event.After
 		slog.ErrorContext(ctx, "Failed to get commit",
 			slog.String("commit", *event.After), slog.String("error", err.Error()))
 
