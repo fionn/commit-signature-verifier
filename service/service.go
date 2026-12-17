@@ -362,7 +362,7 @@ func Run(version string) error {
 				),
 			),
 		),
-		ReadHeaderTimeout: 5 * time.Second,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	slog.Info("Listening", slog.String("address", config.Address))
