@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-26.04-arm
     if: github.ref == 'refs/heads/release/staging' && github.ref_protected
     environment: staging
-    concurrency: deploy
+    concurrency: deploy-staging
 
     steps:
 
