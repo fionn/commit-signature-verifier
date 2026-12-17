@@ -16,9 +16,7 @@ updates:
   cooldown:
     default-days: 7
 
-- package-ecosystem: docker
+- package-ecosystem: docker  # zizmor: ignore[dependabot-cooldown]
   directory: /
   schedule:
     interval: semiannually
-  cooldown:
-    default-days: 7
