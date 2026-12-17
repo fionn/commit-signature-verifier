@@ -102,7 +102,6 @@ fly secrets set --app commit-signature-verifier-staging PRIVATE_KEY=$PRIVATE_KEY
 fly secrets set --app commit-signature-verifier-staging WEBHOOK_SECRET=$WEBHOOK_SECRET
 fly secrets set --app commit-signature-verifier-staging STATUS_CHECK_LABEL=$STATUS_CHECK_LABEL
 make deploy-staging
-
 ```
 else
 
