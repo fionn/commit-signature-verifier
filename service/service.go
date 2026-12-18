@@ -242,6 +242,35 @@ func (g GitHub) processPushEvent(ctx context.Context, event *github.PushEvent) e
 	return nil
 }
 
+// handlePushEvent is a bridge between the service and the GitHub client. It
+// takes a *github.PushEvent, constructs a GitHub client and passes the event
+// off to it for processing.
+func (s Service) handlePushEvent(ctx context.Context, event *github.PushEvent) error {
+	slog.InfoContext(ctx, "Received push event",
+		slog.String("repository", *event.Repo.FullName),
+		slog.Int64("installation_id", *event.Installation.ID),
+		slog.String("ref", *event.Ref),
+		slog.String("commit", *event.After),
+		slog.String("previous_commit", *event.Before),
+		slog.String("default_branch", *event.Repo.DefaultBranch))
+
+	ctx = context.WithValue(ctx,
+		github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
+
+	githubClient, err := NewGitHubClient(s.config.AppID, *event.Installation.ID,
+		s.config.PrivateKey, s.config.StatusCheckLabel)
+	if err != nil {
+		return fmt.Errorf("failed to create GitHub client: %w", err)
+	}
+
+	err = githubClient.processPushEvent(ctx, event)
+	if err != nil {
+		return fmt.Errorf("failed to process push event: %w", err)
+	}
+
+	return nil
+}
+
 // handleWebhook receives webhook events posted to us and kicks off the
 // processing of these events. Its role is to sanity-check the incoming payloads
 // and then, if deemed acceptable, pass the event off to processPushEvent.
@@ -264,36 +293,13 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	switch event := event.(type) {
 	case *github.PushEvent:
-		slog.InfoContext(ctx, "Received push event",
-			slog.String("repository", *event.Repo.FullName),
-			slog.Int64("installation_id", *event.Installation.ID),
-			slog.String("ref", *event.Ref),
-			slog.String("commit", *event.After),
-			slog.String("previous_commit", *event.Before),
-			slog.String("default_branch", *event.Repo.DefaultBranch))
-
-		ctx = context.WithValue(ctx,
-			github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
-
-		githubService, err := NewGitHubService(s.config.AppID, *event.Installation.ID,
-			s.config.PrivateKey, s.config.StatusCheckLabel)
+		err := s.handlePushEvent(ctx, event)
 		if err != nil {
-			slog.ErrorContext(ctx, "Failed to create GitHub client",
+			slog.ErrorContext(ctx, "Failed to handle push event", slog.String("error", err.Error()))
+			http.Error(w, "Error processing push event", http.StatusInternalServerError)
+		} else if _, err := w.Write([]byte("Push event processed successfully.")); err != nil {
+			slog.ErrorContext(ctx, "Failed to respond to webhook",
 				slog.String("error", err.Error()))
-			http.Error(w, "Failed to create GitHub client", http.StatusInternalServerError)
-			return
-		}
-
-		err = githubService.processPushEvent(ctx, event)
-		if err != nil {
-			slog.ErrorContext(ctx, "Failed to handle push event",
-				slog.String("error", err.Error()))
-			http.Error(w, "Failed to handle push event", http.StatusInternalServerError)
-		} else {
-			if _, err := w.Write([]byte("Push event processed successfully.")); err != nil {
-				slog.ErrorContext(ctx, "Failed to respond to webhook",
-					slog.String("error", err.Error()))
-			}
 		}
 	case *github.InstallationEvent:
 		slog.InfoContext(ctx, "Received installation event",
@@ -312,8 +318,8 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// NewGitHubService creates a service.GitHub instance.
-func NewGitHubService(appID int64, installationID int64, privateKey []byte,
+// NewGitHubClient creates a service.GitHub instance.
+func NewGitHubClient(appID int64, installationID int64, privateKey []byte,
 	statusCheckLabel string) (*GitHub, error) {
 	itr, err := ghinstallation.New(http.DefaultTransport, appID, installationID, privateKey)
 	if err != nil {
