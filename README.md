@@ -31,7 +31,7 @@ Then install the application from [github.com/apps/commit-signature-verifier](ht
 We expect the following environment variables to be set:
 
 * for GitHub:
-  * `APP_ID`, the GitHub app ID,
+  * `CLIENT_ID`, the GitHub app client ID,
   * `PRIVATE_KEY`, the GitHub app private key,
   * `WEBHOOK_SECRET`, the secret used to validate webhook payloads,
   * `STATUS_CHECK_LABEL`, the string to identify the status check on GitHub (optional, defaults to "Commit Signature")
@@ -56,7 +56,7 @@ Or,
 
 ```shell
 make image
-podman run -e=APP_ID -e=PRIVATE_KEY -e=WEBHOOK_SECRET -it -p 8080:8080 commit-signature-verifier
+podman run -e=CLIENT_ID -e=PRIVATE_KEY -e=WEBHOOK_SECRET -it -p 8080:8080 commit-signature-verifier
 ```
 to run in a container.
 
@@ -97,7 +97,7 @@ On creation, generate a private key.
 If using a custom application name
 ```shell
 fly apps create commit-signature-verifier-staging  # for example
-fly secrets set --app commit-signature-verifier-staging APP_ID=$APP_ID
+fly secrets set --app commit-signature-verifier-staging CLIENT_ID=$CLIENT_ID
 fly secrets set --app commit-signature-verifier-staging PRIVATE_KEY=$PRIVATE_KEY
 fly secrets set --app commit-signature-verifier-staging WEBHOOK_SECRET=$WEBHOOK_SECRET
 fly secrets set --app commit-signature-verifier-staging STATUS_CHECK_LABEL=$STATUS_CHECK_LABEL
@@ -107,7 +107,7 @@ else
 
 ```shell
 fly launch --no-deploy
-fly secrets set APP_ID=$APP_ID
+fly secrets set CLIENT_ID=$CLIENT_ID
 fly secrets set PRIVATE_KEY=$PRIVATE_KEY
 fly secrets set WEBHOOK_SECRET=$WEBHOOK_SECRET
 make deploy

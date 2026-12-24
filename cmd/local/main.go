@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/go-github/v88/github"
+	"github.com/google/go-github/v94/github"
 
 	"github.com/fionn/commit-signature-verifier/internal/configuration"
 	"github.com/fionn/commit-signature-verifier/service"
@@ -68,7 +68,7 @@ func main() {
 		panic(err)
 	}
 
-	g, err := service.NewGitHubClient(config.AppID, installationID, config.PrivateKey, config.StatusCheckLabel)
+	g, err := service.NewGitHubClient(config.ClientID, installationID, config.PrivateKey, config.StatusCheckLabel)
 	if err != nil {
 		panic(err)
 	}

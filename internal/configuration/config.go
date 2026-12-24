@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"strconv"
 )
 
 // Secret is a secret slice of bytes.
@@ -24,8 +23,8 @@ func (Secret) LogValue() slog.Value {
 type Configuration struct {
 	// Address is the address to listen on, in the form domain:port.
 	Address string
-	// AppID is the GitHub application ID.
-	AppID int64
+	// ClientID is the GitHub application client ID.
+	ClientID string
 	// PrivateKey is the GitHub application private key.
 	PrivateKey Secret
 	// WebhookSecret is the secret used to validate webhook payloads from GitHub.
@@ -42,13 +41,9 @@ func FromEnv() (*Configuration, error) {
 		address = "localhost:8080"
 	}
 
-	appIDStr, ok := os.LookupEnv("APP_ID")
+	clientID, ok := os.LookupEnv("CLIENT_ID")
 	if !ok {
-		return nil, errors.New("missing APP_ID")
-	}
-	appID, err := strconv.ParseInt(appIDStr, 10, 64)
-	if err != nil {
-		return nil, fmt.Errorf("bad APP ID %s: %w", appIDStr, err)
+		return nil, errors.New("missing CLIENT_ID")
 	}
 
 	privateKey, ok := os.LookupEnv("PRIVATE_KEY")
@@ -74,7 +69,7 @@ func FromEnv() (*Configuration, error) {
 
 	return &Configuration{
 		Address:          address,
-		AppID:            appID,
+		ClientID:         clientID,
 		PrivateKey:       Secret([]byte(privateKey)),
 		WebhookSecret:    Secret([]byte(webhookSecret)),
 		StatusCheckLabel: statusCheckLabel,

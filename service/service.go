@@ -17,8 +17,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/httplog/v3"
 
-	"github.com/bradleyfalzon/ghinstallation/v2"
-	"github.com/google/go-github/v88/github"
+	"github.com/google/go-github/v94/github"
+	"github.com/jferrl/go-githubauth"
 
 	"github.com/fionn/commit-signature-verifier/internal/configuration"
 	"github.com/fionn/commit-signature-verifier/internal/xssh"
@@ -257,7 +257,7 @@ func (s Service) handlePushEvent(ctx context.Context, event *github.PushEvent) e
 	ctx = context.WithValue(ctx,
 		github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
 
-	githubClient, err := NewGitHubClient(s.config.AppID, *event.Installation.ID,
+	githubClient, err := NewGitHubClient(s.config.ClientID, *event.Installation.ID,
 		s.config.PrivateKey, s.config.StatusCheckLabel)
 	if err != nil {
 		return fmt.Errorf("failed to create GitHub client: %w", err)
@@ -319,14 +319,16 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // NewGitHubClient creates a service.GitHub instance.
-func NewGitHubClient(appID int64, installationID int64, privateKey []byte,
+func NewGitHubClient(clientID string, installationID int64, privateKey []byte,
 	statusCheckLabel string) (*GitHub, error) {
-	itr, err := ghinstallation.New(http.DefaultTransport, appID, installationID, privateKey)
+	appTokenSource, err := githubauth.NewApplicationTokenSource(clientID, privateKey)
 	if err != nil {
-		return nil, fmt.Errorf("failed to build transport: %w", err)
+		return nil, fmt.Errorf("failed to create application token source: %w", err)
 	}
 
-	client, err := github.NewClient(github.WithTransport(itr))
+	installationTokenSource := githubauth.NewInstallationTokenSource(installationID, appTokenSource)
+
+	client, err := github.NewClient(github.WithTokenSource(installationTokenSource))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GitHub client: %w", err)
 	}

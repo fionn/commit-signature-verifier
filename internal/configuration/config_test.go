@@ -20,7 +20,7 @@ func TestSecretRedaction(t *testing.T) {
 func TestFromEnv(t *testing.T) {
 	baseEnv := map[string]string{
 		"ADDRESS":            "localhost:1234",
-		"APP_ID":             "456",
+		"CLIENT_ID":          "aaa456",
 		"PRIVATE_KEY":        "private key",
 		"WEBHOOK_SECRET":     "webhook secret",
 		"STATUS_CHECK_LABEL": "Commit Signature (test version)",
