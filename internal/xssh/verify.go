@@ -136,7 +136,7 @@ func Verify(message []byte, signature []byte, identity string, allowedSigners []
 		if err == nil {
 			// We got a good signature, no need to check any other allowed
 			// signers.
-			break
+			return nil
 		}
 
 		// We got a bad signature, so keep checking in case another allowed
