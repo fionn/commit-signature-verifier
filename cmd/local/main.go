@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/google/go-github/v94/github"
+	"github.com/jferrl/go-githubauth"
 
 	"github.com/fionn/commit-signature-verifier/internal/configuration"
 	"github.com/fionn/commit-signature-verifier/service"
@@ -68,7 +69,12 @@ func main() {
 		panic(err)
 	}
 
-	g, err := service.NewGitHubClient(config.ClientID, installationID, config.PrivateKey, config.StatusCheckLabel)
+	githubTokenSource, err := githubauth.NewApplicationTokenSource(config.ClientID, config.PrivateKey)
+	if err != nil {
+		panic(err)
+	}
+
+	g, err := service.NewGitHubClient(githubTokenSource, installationID, config.StatusCheckLabel)
 	if err != nil {
 		panic(err)
 	}

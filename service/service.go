@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/oauth2"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -33,7 +34,8 @@ type GitHub struct {
 // Service wraps the configuration and provides and methods to handle commit
 // payloads.
 type Service struct {
-	config configuration.Configuration
+	config               configuration.Configuration
+	githubAppTokenSource oauth2.TokenSource
 }
 
 // getAllowedSigners downloads the .allowed_signers file from the root of the
@@ -257,8 +259,8 @@ func (s Service) handlePushEvent(ctx context.Context, event *github.PushEvent) e
 	ctx = context.WithValue(ctx,
 		github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
 
-	githubClient, err := NewGitHubClient(s.config.ClientID, *event.Installation.ID,
-		s.config.PrivateKey, s.config.StatusCheckLabel)
+	githubClient, err := NewGitHubClient(s.githubAppTokenSource, *event.Installation.ID,
+		s.config.StatusCheckLabel)
 	if err != nil {
 		return fmt.Errorf("failed to create GitHub client: %w", err)
 	}
@@ -319,16 +321,10 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // NewGitHubClient creates a service.GitHub instance.
-func NewGitHubClient(clientID string, installationID int64, privateKey []byte,
+func NewGitHubClient(tokenSource oauth2.TokenSource, installationID int64,
 	statusCheckLabel string) (*GitHub, error) {
-	appTokenSource, err := githubauth.NewApplicationTokenSource(clientID, privateKey)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create application token source: %w", err)
-	}
-
-	installationTokenSource := githubauth.NewInstallationTokenSource(installationID, appTokenSource)
-
-	client, err := github.NewClient(github.WithTokenSource(installationTokenSource))
+	client, err := github.NewClient(github.WithTokenSource(
+		githubauth.NewInstallationTokenSource(installationID, tokenSource)))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GitHub client: %w", err)
 	}
@@ -347,8 +343,14 @@ func Run(version string) error {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
 
+	githubAppTokenSource, err := githubauth.NewApplicationTokenSource(config.ClientID, config.PrivateKey)
+	if err != nil {
+		return fmt.Errorf("failed to create OAuth token source: %w", err)
+	}
+
 	service := Service{
-		config: *config,
+		config:               *config,
+		githubAppTokenSource: githubAppTokenSource,
 	}
 
 	router := http.NewServeMux()
