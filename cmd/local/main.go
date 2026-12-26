@@ -13,7 +13,7 @@ import (
 	"github.com/google/go-github/v94/github"
 	"github.com/jferrl/go-githubauth"
 
-	"github.com/fionn/commit-signature-verifier/internal/configuration"
+	"github.com/fionn/commit-signature-verifier/internal/config"
 	"github.com/fionn/commit-signature-verifier/service"
 )
 
@@ -55,7 +55,7 @@ func main() {
 		},
 	}
 
-	config, err := configuration.FromEnv()
+	config, err := config.FromEnv()
 	if err != nil {
 		panic(err)
 	}

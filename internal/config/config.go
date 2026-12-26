@@ -1,7 +1,7 @@
-// Package configuration is a helper package to encapsulate the work of getting
+// Package config is a helper package to encapsulate the work of getting
 // configuration values and bundling them into a form that we can expose to the
 // service.
-package configuration
+package config
 
 import (
 	"errors"
@@ -19,8 +19,8 @@ func (Secret) LogValue() slog.Value {
 	return slog.StringValue("[redacted]")
 }
 
-// Configuration bundles all the parameters needed to execute the program.
-type Configuration struct {
+// Config bundles all the parameters needed to execute the program.
+type Config struct {
 	// Address is the address to listen on, in the form domain:port.
 	Address string
 	// ClientID is the GitHub application client ID.
@@ -33,9 +33,9 @@ type Configuration struct {
 	StatusCheckLabel string
 }
 
-// FromEnv is a Configuration constructor that pulls configuration values from
+// FromEnv is a Config constructor that pulls configuration values from
 // environment variables.
-func FromEnv() (*Configuration, error) {
+func FromEnv() (Config, error) {
 	address, ok := os.LookupEnv("ADDRESS")
 	if !ok {
 		address = "localhost:8080"
@@ -43,23 +43,23 @@ func FromEnv() (*Configuration, error) {
 
 	clientID, ok := os.LookupEnv("CLIENT_ID")
 	if !ok {
-		return nil, errors.New("missing CLIENT_ID")
+		return Config{}, errors.New("missing CLIENT_ID")
 	}
 
 	privateKey, ok := os.LookupEnv("PRIVATE_KEY")
 	if !ok {
-		return nil, errors.New("missing PRIVATE_KEY")
+		return Config{}, errors.New("missing PRIVATE_KEY")
 	}
 	if err := os.Unsetenv("PRIVATE_KEY"); err != nil {
-		return nil, fmt.Errorf("failed to unset PRIVATE_KEY: %w", err)
+		return Config{}, fmt.Errorf("failed to unset PRIVATE_KEY: %w", err)
 	}
 
 	webhookSecret, ok := os.LookupEnv("WEBHOOK_SECRET")
 	if !ok {
-		return nil, errors.New("missing WEBHOOK_SECRET")
+		return Config{}, errors.New("missing WEBHOOK_SECRET")
 	}
 	if err := os.Unsetenv("WEBHOOK_SECRET"); err != nil {
-		return nil, fmt.Errorf("failed to unset WEBHOOK_SECRET: %w", err)
+		return Config{}, fmt.Errorf("failed to unset WEBHOOK_SECRET: %w", err)
 	}
 
 	statusCheckLabel, ok := os.LookupEnv("STATUS_CHECK_LABEL")
@@ -67,7 +67,7 @@ func FromEnv() (*Configuration, error) {
 		statusCheckLabel = "Commit Signature"
 	}
 
-	return &Configuration{
+	return Config{
 		Address:          address,
 		ClientID:         clientID,
 		PrivateKey:       Secret([]byte(privateKey)),

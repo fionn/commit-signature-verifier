@@ -21,7 +21,7 @@ import (
 	"github.com/google/go-github/v94/github"
 	"github.com/jferrl/go-githubauth"
 
-	"github.com/fionn/commit-signature-verifier/internal/configuration"
+	"github.com/fionn/commit-signature-verifier/internal/config"
 	"github.com/fionn/commit-signature-verifier/internal/xssh"
 )
 
@@ -34,7 +34,7 @@ type GitHub struct {
 // Service wraps the configuration and provides and methods to handle commit
 // payloads.
 type Service struct {
-	config               configuration.Configuration
+	config               config.Config
 	githubAppTokenSource oauth2.TokenSource
 }
 
@@ -338,7 +338,7 @@ func NewGitHubClient(tokenSource oauth2.TokenSource, installationID int64,
 // Run initialises the service and executes the main event loop, listening for
 // commit payloads.
 func Run(version string) error {
-	config, err := configuration.FromEnv()
+	config, err := config.FromEnv()
 	if err != nil {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
@@ -349,7 +349,7 @@ func Run(version string) error {
 	}
 
 	service := Service{
-		config:               *config,
+		config:               config,
 		githubAppTokenSource: githubAppTokenSource,
 	}
 

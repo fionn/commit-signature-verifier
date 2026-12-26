@@ -1,15 +1,15 @@
-package configuration_test
+package config_test
 
 import (
 	"os"
 	"testing"
 
-	"github.com/fionn/commit-signature-verifier/internal/configuration"
+	"github.com/fionn/commit-signature-verifier/internal/config"
 )
 
 // Test redacting secrets in slog output.
 func TestSecretRedaction(t *testing.T) {
-	secret := configuration.Secret([]byte("yolo"))
+	secret := config.Secret([]byte("yolo"))
 	secretRepresentation := secret.LogValue()
 	if secretRepresentation.String() != "[redacted]" {
 		t.Fatalf("Failed to redact secret")
@@ -37,7 +37,7 @@ func TestFromEnv(t *testing.T) {
 			t.Setenv(key, value)
 		}
 
-		_, err := configuration.FromEnv()
+		_, err := config.FromEnv()
 		if err != nil {
 			t.Fatalf("Failed to set configuration from environment: %s", err)
 		}
