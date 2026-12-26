@@ -7,6 +7,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/google/go-github/v94/github"
 	"github.com/jferrl/go-githubauth"
+	"github.com/jferrl/go-githubauth/webhook"
 
 	"github.com/fionn/commit-signature-verifier/internal/config"
 	"github.com/fionn/commit-signature-verifier/internal/xssh"
@@ -34,8 +36,8 @@ type GitHub struct {
 // Service wraps the configuration and provides methods to handle commit
 // payloads.
 type Service struct {
-	config               config.Config
 	githubAppTokenSource oauth2.TokenSource
+	statusCheckLabel     string
 }
 
 // getAllowedSigners downloads the .allowed_signers file from the root of the
@@ -260,7 +262,7 @@ func (s Service) handlePushEvent(ctx context.Context, event *github.PushEvent) e
 		github.SleepUntilPrimaryRateLimitResetWhenRateLimited, true)
 
 	githubClient, err := NewGitHubClient(s.githubAppTokenSource, *event.Installation.ID,
-		s.config.StatusCheckLabel)
+		s.statusCheckLabel)
 	if err != nil {
 		return fmt.Errorf("failed to create GitHub client: %w", err)
 	}
@@ -279,7 +281,7 @@ func (s Service) handlePushEvent(ctx context.Context, event *github.PushEvent) e
 func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	payload, err := github.ValidatePayload(r, s.config.WebhookSecret)
+	payload, err := io.ReadAll(r.Body)
 	if err != nil {
 		slog.WarnContext(ctx, "Failed to validate payload", slog.String("error", err.Error()))
 		http.Error(w, "Failed to validate payload", http.StatusForbidden)
@@ -349,8 +351,8 @@ func Run(version string) error {
 	}
 
 	service := Service{
-		config:               config,
 		githubAppTokenSource: githubAppTokenSource,
+		statusCheckLabel:     config.StatusCheckLabel,
 	}
 
 	router := http.NewServeMux()
@@ -360,7 +362,7 @@ func Run(version string) error {
 	loggingMiddleware := httplog.RequestLogger(slog.Default(), &httplog.Options{
 		Schema:            httplog.SchemaOTEL.Concise(true),
 		RecoverPanics:     true,
-		LogRequestHeaders: []string{"x-forwarded-for", "x-github-delivery"},
+		LogRequestHeaders: []string{"x-forwarded-for", webhook.DeliveryHeader},
 	})
 
 	server := &http.Server{
@@ -368,7 +370,9 @@ func Run(version string) error {
 		Handler: loggingMiddleware(
 			middleware.SetHeader("x-version", version)(
 				middleware.AllowContentType("application/json")(
-					router,
+					webhook.Middleware(config.WebhookSecret)(
+						router,
+					),
 				),
 			),
 		),
