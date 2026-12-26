@@ -361,7 +361,6 @@ func Run(version string) error {
 
 	loggingMiddleware := httplog.RequestLogger(slog.Default(), &httplog.Options{
 		Schema:            httplog.SchemaOTEL.Concise(true),
-		RecoverPanics:     true,
 		LogRequestHeaders: []string{"x-forwarded-for", webhook.DeliveryHeader},
 	})
 
