@@ -360,7 +360,7 @@ func Run(version string) error {
 	loggingMiddleware := httplog.RequestLogger(slog.Default(), &httplog.Options{
 		Schema:            httplog.SchemaOTEL.Concise(true),
 		RecoverPanics:     true,
-		LogRequestHeaders: []string{"x-forwarded-for"},
+		LogRequestHeaders: []string{"x-forwarded-for", "x-github-delivery"},
 	})
 
 	server := &http.Server{
