@@ -31,7 +31,7 @@ type GitHub struct {
 	statusCheckLabel string
 }
 
-// Service wraps the configuration and provides and methods to handle commit
+// Service wraps the configuration and provides methods to handle commit
 // payloads.
 type Service struct {
 	config               config.Config
