@@ -55,8 +55,7 @@ func (g GitHub) getAllowedSigners(ctx context.Context, owner string,
 	}
 
 	defer func() {
-		err := contents.Close()
-		if err != nil {
+		if err := contents.Close(); err != nil {
 			slog.ErrorContext(ctx, "Failed to close allowed signers download",
 				slog.String("err", err.Error()))
 		}
@@ -95,13 +94,13 @@ func VerifyCommit(commit *github.Commit,
 		slog.Error("Commit has unusual structure",
 			slog.String("message", string(message)), slog.String("commit", *commit.SHA))
 		return false, fmt.Sprintf("Commit %s is malformed.", (*commit.SHA)[:7])
-	} else {
-		subject, body, _ := strings.Cut(commitMessage, "\n\n")
-		slog.Debug("Verifying commit",
-			slog.Any("headers", strings.Split(headers, "\n")),
-			slog.String("subject", strings.TrimSpace(subject)),
-			slog.String("body", strings.TrimSpace(body)))
 	}
+
+	subject, body, _ := strings.Cut(commitMessage, "\n\n")
+	slog.Debug("Verifying commit",
+		slog.Any("headers", strings.Split(headers, "\n")),
+		slog.String("subject", strings.TrimSpace(subject)),
+		slog.String("body", strings.TrimSpace(body)))
 
 	if err := xssh.Verify(message, signature, signerIdentity, allowedSigners, "git", timestamp); err != nil {
 		description = fmt.Sprintf("Commit %s has bad signature: %s", (*commit.SHA)[:7], err.Error())
@@ -267,8 +266,7 @@ func (s Service) handlePushEvent(ctx context.Context, event *github.PushEvent) e
 		return fmt.Errorf("failed to create GitHub client: %w", err)
 	}
 
-	err = githubClient.processPushEvent(ctx, event)
-	if err != nil {
+	if err := githubClient.processPushEvent(ctx, event); err != nil {
 		return fmt.Errorf("failed to process push event: %w", err)
 	}
 
@@ -297,11 +295,12 @@ func (s Service) handleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	switch event := event.(type) {
 	case *github.PushEvent:
-		err := s.handlePushEvent(ctx, event)
-		if err != nil {
+		if err := s.handlePushEvent(ctx, event); err != nil {
 			slog.ErrorContext(ctx, "Failed to handle push event", slog.String("error", err.Error()))
 			http.Error(w, "Error processing push event", http.StatusInternalServerError)
-		} else if _, err := w.Write([]byte("Push event processed successfully.")); err != nil {
+			return
+		}
+		if _, err := w.Write([]byte("Push event processed successfully.")); err != nil {
 			slog.ErrorContext(ctx, "Failed to respond to webhook",
 				slog.String("error", err.Error()))
 		}

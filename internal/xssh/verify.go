@@ -123,7 +123,6 @@ func Verify(message []byte, signature []byte, identity string, allowedSigners []
 	})
 
 	if len(candidateSigners) == 0 {
-		slog.Debug("Missing public key", slog.String("identity", identity))
 		return fmt.Errorf("missing public key for identity %s", identity)
 	}
 

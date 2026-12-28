@@ -104,9 +104,12 @@ func ParseAllowedSigner(in string) (allowedSigner *AllowedSigner, err error) {
 	}
 
 	options, err := parseOptions(optionsStr)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse key options: %w", err)
+	}
 
 	return &AllowedSigner{strings.Split(principalsBytes, ","), options,
-		publicKey, comment, rest}, err
+		publicKey, comment, rest}, nil
 }
 
 // ReadAllowedSigners takes an [io.Reader] and returns a list of allowed signers
